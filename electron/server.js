@@ -1,16 +1,39 @@
+// server.js
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 
 const app = express();
-app.use(cors()); // in dev you have different ports (5173 vs 3001)
-app.use(express.json());
 
-// --- Mongo connection (reuse your working DB/port) ---
+// Security: Limit request size
+app.use(express.json({ limit: "10mb" }));
+
+// CORS: Restrict in production
+app.use(
+  cors({
+    origin:
+      process.env.NODE_ENV === "production" ? "https://yourapp.com" : true,
+    methods: ["GET", "POST", "DELETE"],
+    allowedHeaders: ["Content-Type"],
+  })
+);
+
+// --- MongoDB Connection ---
 mongoose
-  .connect("mongodb://127.0.0.1:27017/electron_app")
+  .connect("mongodb://127.0.0.1:27017/electron_app", {
+    useNewUrlParser: true,
+    useUnifiedTopology: true,
+  })
   .then(() => console.log("✅ MongoDB connected"))
-  .catch((err) => console.error(err));
+  .catch((err) => console.error("❌ MongoDB connection error:", err));
+
+// Handle MongoDB connection events
+mongoose.connection.on("error", (err) => {
+  console.error("MongoDB connection error:", err);
+});
+mongoose.connection.on("disconnected", () => {
+  console.warn("MongoDB disconnected");
+});
 
 // --- Schemas / Models ---
 const MessageSchema = new mongoose.Schema(
@@ -26,7 +49,7 @@ const SessionSchema = new mongoose.Schema(
     title: { type: String, default: "New chat" },
     messages: { type: [MessageSchema], default: [] },
   },
-  { timestamps: true } // createdAt / updatedAt
+  { timestamps: true }
 );
 
 const Session = mongoose.model("Session", SessionSchema);
@@ -40,56 +63,119 @@ function inferTitleFromFirstUserMessage(messages) {
 }
 
 // --- Routes ---
-// List sessions (newest first)
+
+// List sessions (newest first) – exclude messages for performance
 app.get("/api/sessions", async (_req, res) => {
-  const docs = await Session.find({}, { messages: { $slice: 0 } }) // exclude messages for list (perf)
-    .sort({ updatedAt: -1 })
-    .lean();
-  res.json(docs);
+  try {
+    const docs = await Session.find({}, { messages: 0 }) // Exclude messages
+      .sort({ updatedAt: -1 })
+      .lean()
+      .exec();
+    res.json(docs);
+  } catch (error) {
+    console.error("Error fetching sessions:", error);
+    res.status(500).json({ error: "Failed to fetch sessions" });
+  }
 });
 
-// Create session
+// Create new session
 app.post("/api/sessions", async (_req, res) => {
-  const doc = await Session.create({ title: "New chat", messages: [] });
-  res.json(doc);
+  try {
+    const doc = await Session.create({ title: "New chat", messages: [] });
+    res.status(201).json(doc);
+  } catch (error) {
+    console.error("Error creating session:", error);
+    res.status(500).json({ error: "Failed to create session" });
+  }
 });
 
-// Get a session with messages
+// Get a specific session with messages
 app.get("/api/sessions/:id", async (req, res) => {
-  const doc = await Session.findById(req.params.id).lean();
-  if (!doc) return res.status(404).json({ error: "Session not found" });
-  res.json(doc);
+  try {
+    const doc = await Session.findById(req.params.id).lean().exec();
+    if (!doc) {
+      return res.status(404).json({ error: "Session not found" });
+    }
+    res.json(doc);
+  } catch (error) {
+    if (error.name === "CastError" && error.path === "_id") {
+      return res.status(400).json({ error: "Invalid session ID" });
+    }
+    console.error("Error fetching session:", error);
+    res.status(500).json({ error: "Failed to fetch session" });
+  }
 });
 
-// Append a message (and auto-generate a bot reply)
+// Append a message (with bot reply)
 app.post("/api/sessions/:id/messages", async (req, res) => {
   const { role, content } = req.body || {};
-  if (!role || !content)
-    return res.status(400).json({ error: "role and content are required" });
 
-  const session = await Session.findById(req.params.id);
-  if (!session) return res.status(404).json({ error: "Session not found" });
-
-  // push user message
-  session.messages.push({ role, content });
-
-  // set/refresh title from first user message
-  if (session.messages.length === 1) {
-    session.title = inferTitleFromFirstUserMessage(session.messages);
+  if (!role || !content) {
+    return res.status(400).json({ error: "Role and content are required" });
   }
 
-  // very simple "bot" reply (echo). Replace this with your LLM call later.
-  if (role === "user") {
-    const reply = `You said: "${content}"`;
-    session.messages.push({ role: "assistant", content: reply });
-  }
+  try {
+    const session = await Session.findById(req.params.id);
+    if (!session) {
+      return res.status(404).json({ error: "Session not found" });
+    }
 
-  await session.save();
-  res.json(session);
+    // Add user message
+    session.messages.push({ role, content });
+
+    // Update title if first message
+    if (session.messages.length === 1) {
+      session.title = inferTitleFromFirstUserMessage(session.messages);
+    }
+
+    // Simple echo bot (replace with LLM later)
+    if (role === "user") {
+      const reply = `You said: "${content}"`;
+      session.messages.push({ role: "assistant", content: reply });
+    }
+
+    await session.save();
+    res.json(session);
+  } catch (error) {
+    if (error.name === "CastError" && error.path === "_id") {
+      return res.status(400).json({ error: "Invalid session ID" });
+    }
+    console.error("Error adding message:", error);
+    res.status(500).json({ error: "Failed to send message" });
+  }
 });
 
-// --- Start server ---
-const PORT = 3001; // keep same port as your old working setup
-app.listen(PORT, () =>
-  console.log(`✅ Backend running on http://localhost:${PORT}`)
-);
+// Delete a session
+app.delete("/api/sessions/:id", async (req, res) => {
+  try {
+    // Validate ObjectId
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ error: "Invalid session ID" });
+    }
+
+    const session = await Session.findByIdAndDelete(req.params.id);
+    if (!session) {
+      return res.status(404).json({ error: "Session not found" });
+    }
+
+    res.json({ message: "Session deleted successfully" });
+  } catch (error) {
+    console.error("Delete session error:", error);
+    res.status(500).json({ error: "Failed to delete session" });
+  }
+});
+
+// --- Start Server ---
+const PORT = 3001;
+app.listen(PORT, () => {
+  console.log(`✅ Backend running on http://localhost:${PORT}`);
+  console.log(`📁 Database: mongodb://127.0.0.1:27017/electron_app`);
+});
+
+// Graceful shutdown
+process.on("SIGINT", async () => {
+  console.log("\n🛑 Shutting down server...");
+  await mongoose.connection.close();
+  console.log("📦 MongoDB disconnected");
+  process.exit(0);
+});
