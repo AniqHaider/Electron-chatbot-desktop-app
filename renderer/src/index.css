@@ -1,3 +1,73 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Dark theme scrollbar styling */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #374151 #1f2937;
+}
+
+/* Webkit scrollbar styling for Chromium-based browsers */
+*::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #1f2937;
+  border-radius: 6px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #374151;
+  border-radius: 6px;
+  border: 1px solid #1f2937;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #4b5563;
+}
+
+*::-webkit-scrollbar-thumb:active {
+  background: #6b7280;
+}
+
+/* Scrollbar arrow buttons */
+*::-webkit-scrollbar-button {
+  background: #374151;
+  border: 1px solid #1f2937;
+  border-radius: 3px;
+  height: 16px;
+  width: 12px;
+}
+
+*::-webkit-scrollbar-button:hover {
+  background: #4b5563;
+}
+
+*::-webkit-scrollbar-button:active {
+  background: #6b7280;
+}
+
+/* Up arrow */
+*::-webkit-scrollbar-button:vertical:decrement {
+  background: #374151 url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 8 8'%3E%3Cpath fill='%23d1d5db' d='M4 1l3 3H1z'/%3E%3C/svg%3E") center no-repeat;
+}
+
+*::-webkit-scrollbar-button:vertical:decrement:hover {
+  background: #4b5563 url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 8 8'%3E%3Cpath fill='%23f3f4f6' d='M4 1l3 3H1z'/%3E%3C/svg%3E") center no-repeat;
+}
+
+/* Down arrow */
+*::-webkit-scrollbar-button:vertical:increment {
+  background: #374151 url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 8 8'%3E%3Cpath fill='%23d1d5db' d='M1 1h6l-3 3z'/%3E%3C/svg%3E") center no-repeat;
+}
+
+*::-webkit-scrollbar-button:vertical:increment:hover {
+  background: #4b5563 url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 8 8'%3E%3Cpath fill='%23f3f4f6' d='M1 1h6l-3 3z'/%3E%3C/svg%3E") center no-repeat;
+}
+
+*::-webkit-scrollbar-corner {
+  background: #1f2937;
+}

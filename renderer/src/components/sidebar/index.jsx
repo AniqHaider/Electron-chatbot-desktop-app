@@ -138,7 +138,7 @@ const Sidebar = ({
     >
       {/* Header */}
       <div className="p-4 border-b border-gray-800 flex justify-between items-center">
-        <h2 className="text-lg font-semibold">💬 Sessions</h2>
+        <h2 className="text-lg font-semibold">💬 Chats</h2>
         <div className="flex items-center gap-2">
           <button
             onClick={onNewSession}
@@ -179,13 +179,13 @@ const Sidebar = ({
                 <button
                   onClick={(e) => handleDeleteSession(s._id, e)}
                   disabled={deletingId === s._id}
-                  className="absolute top-2 right-2 p-1 bg-red-600 hover:bg-red-500 text-white rounded opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-50"
+                  className="absolute size-6 top-2.5 right-2.5 p-1 bg-red-600 hover:bg-red-500 text-white rounded opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-50"
                   title="Delete session"
                 >
                   {deletingId === s._id ? (
-                    <div className="w-3 h-3 animate-spin rounded-full border border-white border-t-transparent" />
+                    <div className="w-4 h-4 animate-spin rounded-full border border-white border-t-transparent" />
                   ) : (
-                    <Trash2 size={12} />
+                    <Trash2 size={16} />
                   )}
                 </button>
               )}

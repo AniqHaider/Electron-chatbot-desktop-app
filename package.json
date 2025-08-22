@@ -5,8 +5,9 @@
   "scripts": {
     "dev": "cd renderer && npm run dev",
     "build": "cd renderer && npm run build",
-    "electron": "wait-on http://localhost:5173 && electron ./electron/main.js",
-    "start": "concurrently \"npm run dev\" \"npm run electron\""
+    "server": "cd electron && node server.js",
+    "electron": "wait-on http://localhost:5173 && wait-on http://localhost:3001 && electron ./electron/main.js",
+    "start": "concurrently \"npm run dev\" \"npm run server\" \"npm run electron\""
   },
   "keywords": [],
   "author": "",
@@ -19,7 +20,9 @@
     "wait-on": "^8.0.4"
   },
   "dependencies": {
+    "@google/generative-ai": "^0.24.1",
     "cors": "^2.8.5",
+    "dotenv": "^17.2.1",
     "express": "^5.1.0",
     "mongoose": "^8.17.2"
   }

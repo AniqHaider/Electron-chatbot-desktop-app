@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 import MessageBubble from "../message-bubble";
 
-const MessageList = ({ messages }) => {
+const MessageList = ({ messages, onFeedback, onTryAgain, onCopy }) => {
   const scrollRef = useRef(null);
 
   // Auto-scroll to bottom when new messages arrive
@@ -25,7 +25,15 @@ const MessageList = ({ messages }) => {
           const key = message?.createdAt
             ? `${message.createdAt}-${index}`
             : `msg-${index}`;
-          return <MessageBubble key={key} message={message || {}} />;
+          return (
+            <MessageBubble
+              key={key}
+              message={message || {}}
+              onFeedback={onFeedback}
+              onTryAgain={onTryAgain}
+              onCopy={onCopy}
+            />
+          );
         })}
     </div>
   );
